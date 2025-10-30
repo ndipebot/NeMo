@@ -29,6 +29,7 @@ from nemo.lightning.run.plugins import NsysPlugin, PerfEnvPlugin
 from ..argument_parser import parse_cli_args
 from ..utils import (
     args_sanity_check,
+    runai_executor,
     get_comm_overlap_callback_idx,
     get_user_configs,
     set_exp_logging_configs,
@@ -167,20 +168,51 @@ if __name__ == "__main__":
     if args.gpu.lower() == 'gb200':
         env_vars |= {"NCCL_NET_GDR_LEVEL": "PHB"}
 
-    executor = slurm_executor(
-        args.account,
-        args.partition,
-        args.log_dir,
-        num_nodes,
-        args.gpus_per_node,
-        args.time_limit,
-        args.container_image,
-        custom_mounts=args.custom_mounts,
-        custom_env_vars=env_vars,
-        hf_token=args.hf_token,
-        nemo_home=args.nemo_home,
-        wandb_key=args.wandb_key,
-    )
+    if args.cluster_type == "runai":
+        pvcs = []
+        for item in args.custom_mounts:
+            parts = item.split(':')
+            if len(parts) != 3:
+                raise argparse.ArgumentTypeError("Each mount must be in name:path:claimName format")
+            pvcs.append(
+                {
+                    "name": parts[0],
+                    "path": parts[1],
+                    "existingPvc": True,
+                    "claimName": parts[2],
+                }
+            )
+        executor = runai_executor(
+            base_url=args.base_url,
+            app_id=args.app_id,
+            app_secret=args.app_secret,
+            project_name=args.project_name,
+            nodes=num_nodes,
+            num_gpus_per_node=args.gpus_per_node,
+            container_image=args.container_image,
+            pvc_nemo_run_dir=args.pvc_nemo_run_dir,
+            custom_mounts=pvcs,
+            custom_env_vars=env_vars,
+            hf_token=args.hf_token,
+            wandb_key=args.wandb_key,
+        )
+    else:
+        executor = slurm_executor(
+            args.gpu.lower(),
+            args.account,
+            args.partition,
+            args.log_dir,
+            num_nodes,
+            args.gpus_per_node,
+            args.time_limit,
+            args.container_image,
+            custom_mounts=args.custom_mounts,
+            custom_env_vars=env_vars,
+            hf_token=args.hf_token,
+            nemo_home=args.nemo_home,
+            wandb_key=args.wandb_key,
+            network='sharp' if args.use_sharp else None,
+        )
 
     plugins = [
         PerfEnvPlugin(
