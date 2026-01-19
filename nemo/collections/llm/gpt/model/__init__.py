@@ -62,20 +62,21 @@ from nemo.collections.llm.gpt.model.gemma3 import (
 from nemo.collections.llm.gpt.model.gpt_oss import GPTOSSConfig, GPTOSSConfig20B, GPTOSSConfig120B, GPTOSSModel
 from nemo.collections.llm.gpt.model.hf_auto_model_for_causal_lm import HFAutoModelForCausalLM
 from nemo.collections.llm.gpt.model.hf_llama_embedding import get_llama_bidirectional_hf_model
-from nemo.collections.llm.gpt.model.hyena import (
-    Hyena1bConfig,
-    Hyena7bARCLongContextConfig,
-    Hyena7bConfig,
-    Hyena40bARCLongContextConfig,
-    Hyena40bConfig,
-    HyenaConfig,
-    HyenaModel,
-    HyenaNV1bConfig,
-    HyenaNV7bConfig,
-    HyenaNV40bConfig,
-    HyenaNVTestConfig,
-    HyenaTestConfig,
-)
+# Commented out due to megatron-core version mismatch (ModelCommProcessGroups not available)
+# from nemo.collections.llm.gpt.model.hyena import (
+#     Hyena1bConfig,
+#     Hyena7bARCLongContextConfig,
+#     Hyena7bConfig,
+#     Hyena40bARCLongContextConfig,
+#     Hyena40bConfig,
+#     HyenaConfig,
+#     HyenaModel,
+#     HyenaNV1bConfig,
+#     HyenaNV7bConfig,
+#     HyenaNV40bConfig,
+#     HyenaNVTestConfig,
+#     HyenaTestConfig,
+# )
 from nemo.collections.llm.gpt.model.llama import (
     CodeLlamaConfig7B,
     CodeLlamaConfig13B,
@@ -326,16 +327,17 @@ __all__ = [
     "local_layer_spec",
     "HFAutoModelForCausalLM",
     "get_llama_bidirectional_hf_model",
-    "HyenaTestConfig",
-    "Hyena1bConfig",
-    "HyenaNV1bConfig",
-    "Hyena7bConfig",
-    "Hyena40bConfig",
-    "Hyena7bARCLongContextConfig",
-    "Hyena40bARCLongContextConfig",
-    "HyenaNVTestConfig",
-    "HyenaNV40bConfig",
-    "HyenaNV7bConfig",
-    "HyenaConfig",
-    "HyenaModel",
+    # Commented out due to megatron-core version mismatch
+    # "HyenaTestConfig",
+    # "Hyena1bConfig",
+    # "HyenaNV1bConfig",
+    # "Hyena7bConfig",
+    # "Hyena40bConfig",
+    # "Hyena7bARCLongContextConfig",
+    # "Hyena40bARCLongContextConfig",
+    # "HyenaNVTestConfig",
+    # "HyenaNV40bConfig",
+    # "HyenaNV7bConfig",
+    # "HyenaConfig",
+    # "HyenaModel",
 ]

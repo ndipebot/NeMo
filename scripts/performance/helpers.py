@@ -396,7 +396,7 @@ def set_perf_optimization_configs(
         recipe.trainer.strategy.ddp.check_for_large_grads = False
         recipe.trainer.strategy.ddp.nccl_ub = bool(use_user_buffer_registration)
         recipe.trainer.strategy.ddp.fsdp_double_buffer = bool(use_fsdp_double_buffer)
-        recipe.trainer.strategy.ddp.keep_fp8_transpose_cache_when_using_custom_fsdp = bool(
+        recipe.trainer.strategy.ddp.keep_fp8_transpose_cache = bool(
             keep_fsdp_fp8_transpose_cache
         )
 
@@ -582,3 +582,24 @@ def build_perf_env_plugin(args, pp_size: int | None = None, user_buffer_registra
         gpu_sm100_or_newer=gpu_sm100_or_newer,
         user_buffer_registration=user_buf,
     )
+
+
+def build_torch_profiler_plugin(args):
+    """
+    Build a torch profiler plugin if profiling args are provided.
+    
+    Args:
+        args: Parsed CLI args that may include torch profiling options.
+        
+    Returns:
+        A profiler plugin or None if profiling is not enabled.
+    """
+    # Check if torch profiling is enabled via args
+    if hasattr(args, 'enable_torch_profiler') and args.enable_torch_profiler:
+        try:
+            from nemo.lightning.run.plugins import TorchProfilerPlugin
+            return TorchProfilerPlugin()
+        except ImportError:
+            logging.warning("TorchProfilerPlugin not available")
+            return None
+    return None

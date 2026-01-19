@@ -21,25 +21,11 @@ from .utils import DEFAULT_NEMO_HOME
 
 def parse_cli_args():
     """
-    Command line arguments correspong to Slurm cluster and NeMo2.0 for running pre-training and
+    Command line arguments for Slurm/RunAI cluster and NeMo2.0 for running pre-training and
     fine-tuning experiments.
     """
     parser = argparse.ArgumentParser(description="NeMo2.0 Performance Pretraining and Fine-Tuning")
 
-    parser.add_argument(
-        "-a",
-        "--account",
-        type=str,
-        help="Slurm account to use for experiment",
-        required=True,
-    )
-    parser.add_argument(
-        "-p",
-        "--partition",
-        type=str,
-        help="Slurm partition to use for experiment",
-        required=True,
-    )
     parser.add_argument(
         "-g",
         "--gpu",
@@ -415,5 +401,165 @@ def parse_cli_args():
         required=False,
         default=False,
     )
+    parser.add_argument(
+        "--num_layers",
+        type=int,
+        help="Number of transformer layers",
+        required=False,
+        default=None,
+    )
+    parser.add_argument(
+        "--hidden_size",
+        type=int,
+        help="Hidden size of the model",
+        required=False,
+        default=None,
+    )
+    parser.add_argument(
+        "--checkpoint_save",
+        type=bool_arg,
+        help="Enable checkpoint saving",
+        required=False,
+        default=False,
+    )
+    parser.add_argument(
+        "--checkpoint_load_path",
+        type=str,
+        help="Path to load checkpoint from",
+        required=False,
+        default=None,
+    )
+    parser.add_argument(
+        "--profiling_start_step",
+        type=int,
+        help="Step to start profiling",
+        required=False,
+        default=None,
+    )
+    parser.add_argument(
+        "--profiling_stop_step",
+        type=int,
+        help="Step to stop profiling",
+        required=False,
+        default=None,
+    )
+    parser.add_argument(
+        "-pgm",
+        "--profiling_gpu_metrics",
+        help="Enable GPU metrics profiling",
+        action="store_true",
+        required=False,
+    )
+
+    # Add subparsers for different cluster types
+    subparsers = parser.add_subparsers(dest='cluster_type', help='Cluster type')
+    
+    # Local subparser (no cluster, runs locally)
+    local_parser = subparsers.add_parser('local', help='Run locally without cluster')
+    
+    # Slurm subparser
+    slurm_parser = subparsers.add_parser('slurm', help='Run on Slurm cluster')
+    slurm_parser.add_argument(
+        "-a",
+        "--account",
+        type=str,
+        help="Slurm account to use for experiment",
+        required=True,
+    )
+    slurm_parser.add_argument(
+        "-p",
+        "--partition",
+        type=str,
+        help="Slurm partition to use for experiment",
+        required=True,
+    )
+    slurm_parser.add_argument(
+        "-l",
+        "--log_dir",
+        type=str,
+        help=f"Directory for logging experiment results. Defaults to {get_nemorun_home()}",
+        required=False,
+        default=get_nemorun_home(),
+    )
+    slurm_parser.add_argument(
+        "-t",
+        "--time_limit",
+        type=str,
+        help="Maximum time limit for experiment (format- 'HH:MM:SS')",
+        required=False,
+        default="00:30:00",
+    )
+    slurm_parser.add_argument(
+        "--additional_slurm_params",
+        type=str,
+        help="Additional SLURM parameters",
+        required=False,
+        default=None,
+    )
+    
+    # RunAI subparser
+    runai_parser = subparsers.add_parser('runai', help='Run on RunAI/DGX Cloud cluster')
+    runai_parser.add_argument(
+        "--base_url",
+        type=str,
+        help="RunAI base URL",
+        required=True,
+    )
+    runai_parser.add_argument(
+        "--app_id",
+        type=str,
+        help="RunAI app ID",
+        required=True,
+    )
+    runai_parser.add_argument(
+        "--app_secret",
+        type=str,
+        help="RunAI app secret",
+        required=True,
+    )
+    runai_parser.add_argument(
+        "--project_name",
+        type=str,
+        help="RunAI project name",
+        required=True,
+    )
+    runai_parser.add_argument(
+        "--pvc_nemo_run_dir",
+        type=str,
+        help="PVC directory for NeMo run",
+        required=True,
+    )
 
     return parser
+
+
+def parse_additional_slurm_params(params_str):
+    """
+    Parse additional SLURM parameters from a string.
+    
+    Args:
+        params_str: String of additional SLURM parameters (e.g., "--exclusive --mem=0")
+        
+    Returns:
+        dict: Dictionary of parsed SLURM parameters
+    """
+    if not params_str:
+        return {}
+    
+    params = {}
+    # Split by spaces but handle quoted values
+    parts = params_str.split()
+    i = 0
+    while i < len(parts):
+        part = parts[i]
+        if part.startswith('--'):
+            if '=' in part:
+                key, value = part[2:].split('=', 1)
+                params[key] = value
+            elif i + 1 < len(parts) and not parts[i + 1].startswith('--'):
+                params[part[2:]] = parts[i + 1]
+                i += 1
+            else:
+                params[part[2:]] = True
+        i += 1
+    return params

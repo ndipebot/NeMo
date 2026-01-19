@@ -54,6 +54,7 @@ def slurm_executor(
     network: str = None,
     custom_bash_cmds: List[str] = None,
     optional_gpus_per_node: Optional[int] = None,
+    additional_slurm_params: Dict[str, str] = None,
 ) -> run.SlurmExecutor:
     """
     Slurm cluster definition with appropriate cluster params and NeMo container params needed for pre-training
@@ -136,6 +137,64 @@ def slurm_executor(
         segment=segment,
         network=network,
         launcher=launcher,
+    )
+
+    return executor
+
+
+def runai_executor(
+    base_url: str,
+    app_id: str,
+    app_secret: str,
+    project_name: str,
+    pvc_nemo_run_dir: str,
+    nodes: int,
+    num_gpus_per_node: int,
+    container_image: str = "nvcr.io/nvidia/nemo:dev",
+    custom_mounts: List[Dict] = [],
+    custom_env_vars: Dict[str, str] = {},
+    hf_token: str = None,
+    wandb_key: str = None,
+) -> run.DGXCloudExecutor:
+    """
+    RunAI/DGX Cloud cluster definition with appropriate cluster params and NeMo container params 
+    needed for pre-training and fine-tuning experiments
+    """
+    PERF_ENV_VARS = {
+        "TORCH_NCCL_AVOID_RECORD_STREAMS": "1",
+        "TRANSFORMERS_OFFLINE": "1",
+        "TOKENIZERS_PARALLELISM": "False",
+        "NCCL_NVLS_ENABLE": "0",
+        "NVTE_FLASH_ATTN": "1",
+        "NVTE_FUSED_ATTN": "1",
+        "NEMO_LOG_MEMORY_USAGE": "1",
+        "NEMORUN_HOME": pvc_nemo_run_dir,
+    }
+
+    if hf_token:
+        PERF_ENV_VARS["HF_TOKEN"] = hf_token
+        PERF_ENV_VARS["TRANSFORMERS_OFFLINE"] = "0"
+    
+    if wandb_key:
+        PERF_ENV_VARS["WANDB_API_KEY"] = wandb_key
+
+    PERF_ENV_VARS |= custom_env_vars
+
+    # Set launched_from_cluster=True to skip data movement/upload
+    # which causes 413 errors due to server size limits
+    executor = run.DGXCloudExecutor(
+        base_url=base_url,
+        app_id=app_id,
+        app_secret=app_secret,
+        project_name=project_name,
+        nodes=nodes,
+        gpus_per_node=num_gpus_per_node,
+        nprocs_per_node=num_gpus_per_node,
+        container_image=container_image,
+        pvc_nemo_run_dir=pvc_nemo_run_dir,
+        pvcs=custom_mounts,
+        env_vars=PERF_ENV_VARS,
+        launched_from_cluster=True,  # Skip data upload
     )
 
     return executor
