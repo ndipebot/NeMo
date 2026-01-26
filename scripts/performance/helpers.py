@@ -512,7 +512,8 @@ def set_primary_perf_configs(
         )
 
     if recipe.trainer.enable_checkpointing or load_checkpoint_path is not None:
-        recipe.trainer.callbacks[comm_overlap_callback_idx].overlap_param_gather_with_optimizer_step = False
+        if comm_overlap_callback_idx is not None:
+            recipe.trainer.callbacks[comm_overlap_callback_idx].overlap_param_gather_with_optimizer_step = False
 
     if load_checkpoint_path is not None:
         recipe.resume = run.Config(

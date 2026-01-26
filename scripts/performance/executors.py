@@ -163,7 +163,7 @@ def runai_executor(
     pvc_nemo_run_dir: str,
     nodes: int,
     num_gpus_per_node: int,
-    launched_from_cluster: bool = False,
+    launched_from_cluster: bool = True,  # Skip data upload to avoid size limit errors
     container_image: str = "nvcr.io/nvidia/nemo:dev",
     custom_mounts: List[dict[str, any]] = [],
     custom_env_vars: Dict[str, str] = {},

@@ -1073,6 +1073,30 @@ class NemotronNano12Bv2(NemotronHConfigBase):
     mamba_head_dim: int = 80
 
 
+@dataclass
+class NemotronNano30BA3B(NemotronHConfigBase):
+    """
+    Configuration for NVIDIA-Nemotron-3-Nano-30B-A3B
+    Hybrid Mamba model with 30B total parameters and 3B active parameters.
+    
+    This is the Nemotron 3 Nano model from:
+    https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B
+    """
+
+    # Hybrid pattern: M=Mamba, *=Attention, -=separator
+    hybrid_override_pattern: str = "M-M-M-M*-M-M-M-M*-M-M-M-M*-M-M-M-M*-M-M-M-M*-M-M-M-M*-M-M-M-M*-M-M-M-M*-"
+    num_layers: int = 64
+    hidden_size: int = 6144
+    mamba_num_heads: int = 128
+    kv_channels: int = 128
+    mamba_state_dim: int = 128
+    ffn_hidden_size: int = 24576  # 4x hidden_size
+    num_attention_heads: int = 48
+    mamba_head_dim: int = 80
+    # 256k vocab size for Nemotron 3
+    vocab_size: int = 256000
+
+
 __all__ = [
     "SSMConfig",
     "BaseMambaConfig130M",
@@ -1087,6 +1111,7 @@ __all__ = [
     "NemotronHConfig8B",
     "NemotronHConfig47B",
     "NemotronHConfig56B",
+    "NemotronNano30BA3B",
     "NemotronNano9Bv2",
     "NemotronNano12Bv2",
 ]
