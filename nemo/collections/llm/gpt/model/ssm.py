@@ -1115,6 +1115,41 @@ class NemotronNano12Bv2(NemotronHConfigBase):
     mamba_head_dim: int = 80
 
 
+@dataclass
+class NemotronNano30BA3B(NemotronHConfigBase):
+    """
+    Configuration for NVIDIA-Nemotron-3-Nano-30B-A3B
+    Hybrid Mamba-Transformer MoE model with 31.6B total parameters and 3.2B active parameters.
+    
+    Architecture: 23 Mamba-2 + MoE layers, 6 Attention layers
+    128 experts per MoE layer, 6 experts active per token
+    
+    This is the Nemotron 3 Nano model from:
+    https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B
+    """
+
+    # Hybrid pattern: M=Mamba, *=Attention, -=MoE/MLP
+    hybrid_override_pattern: str = "M-M-M-M*-M-M-M-M*-M-M-M-M*-M-M-M-M*-M-M-M-M*-M-M-M-M*-M-M-M-M*-M-M-M-M*-"
+    num_layers: int = 64
+    hidden_size: int = 6144
+    mamba_num_heads: int = 128
+    kv_channels: int = 128
+    mamba_state_dim: int = 128
+    ffn_hidden_size: int = 24576  # 4x hidden_size
+    num_attention_heads: int = 48
+    mamba_head_dim: int = 80
+    # 256k vocab size for Nemotron 3
+    vocab_size: int = 256000
+    
+    # Mixture of Experts (MoE) configuration
+    num_moe_experts: int = 128           # Total number of experts
+    moe_router_topk: int = 6             # Number of experts activated per token
+    moe_router_load_balancing_type: str = "aux_loss"  # Load balancing strategy
+    moe_aux_loss_coeff: float = 1e-2     # Auxiliary loss coefficient for load balancing
+    moe_z_loss_coeff: float = 1e-3       # Z-loss coefficient
+    moe_token_dispatcher_type: str = "alltoall"  # Token dispatcher type
+
+
 __all__ = [
     "SSMConfig",
     "BaseMambaConfig130M",
@@ -1129,6 +1164,7 @@ __all__ = [
     "NemotronHConfig8B",
     "NemotronHConfig47B",
     "NemotronHConfig56B",
+    "NemotronNano30BA3B",
     "NemotronNano9Bv2",
     "NemotronNano12Bv2",
 ]
